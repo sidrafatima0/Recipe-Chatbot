@@ -1,6 +1,24 @@
+# Streamlit for the web app
 streamlit==1.28.0
-pandas==2.1.0
-numpy==1.24.0
-altair==4.2.2
-plotly==5.15.0
-Pillow==10.0.0
+
+# Core libraries
+pandas>=2.2.2
+numpy>=1.26.0
+
+# Natural Language Processing
+nltk>=3.8.1
+scikit-learn>=1.4.0
+textblob>=0.17.1
+
+# For vectorization or similarity calculations
+scipy>=1.12.0
+
+# For handling data and CSV files
+joblib>=1.4.2
+
+# Optional: for text cleaning and preprocessing
+regex>=2023.12.25
+
+# Visualization (if you plot anything)
+matplotlib>=3.8.0
+seaborn>=0.13.0
