@@ -135,7 +135,7 @@ def display_recipe_card(recipe):
     """Display a single recipe card"""
     st.markdown(f'<div class="recipe-card">', unsafe_allow_html=True)
     
-    # Recipe header with columns
+    # Header columns
     col1, col2 = st.columns([3, 1])
     
     with col1:
@@ -144,37 +144,32 @@ def display_recipe_card(recipe):
     with col2:
         # Difficulty badge
         difficulty_class = f"difficulty-{recipe['difficulty'].lower()}"
-        st.markdown(f'<div class="{difficulty_class}">{recipe["difficulty"]}</div>', 
-                   unsafe_allow_html=True)
-        
-        # Cuisine and time badges
-        col_a, col_b = st.columns(2)
-        with col_a:
-            st.markdown(f'<div class="cuisine-tag">{recipe["cuisine_type"]}</div>', 
-                       unsafe_allow_html=True)
-        with col_b:
-            st.markdown(f'<div class="time-badge">⏱️ {recipe["cooking_time"]}min</div>', 
-                       unsafe_allow_html=True)
-    
+        st.markdown(f'<div class="{difficulty_class}">{recipe["difficulty"]}</div>', unsafe_allow_html=True)
+
+        # ✅ Fixed layout (no nested columns)
+        st.markdown(
+            f"""
+            <div style="display: flex; justify-content: space-between; margin-top: 0.5rem;">
+                <div class="cuisine-tag">{recipe["cuisine_type"]}</div>
+                <div class="time-badge">⏱️ {recipe["cooking_time"]}min</div>
+            </div>
+            """,
+            unsafe_allow_html=True
+        )
+
     # Ingredients section
-    with st.expander("📝 Ingredients", expanded=False):
+    with st.expander("📝 Ingredients"):
         st.markdown('<div class="ingredient-list">', unsafe_allow_html=True)
-        ingredients = [ing.strip() for ing in recipe['ingredients'].split(',')]
-        for ingredient in ingredients:
-            st.markdown(f"• **{ingredient}**")
+        for ingredient in recipe['ingredients'].split(','):
+            st.markdown(f"• **{ingredient.strip()}**")
         st.markdown('</div>', unsafe_allow_html=True)
-    
+
     # Instructions section
-    with st.expander("👨‍🍳 Cooking Instructions", expanded=False):
+    with st.expander("👨‍🍳 Cooking Instructions"):
         st.markdown('<div class="instruction-box">', unsafe_allow_html=True)
-        instructions = recipe['instructions']
-        # Split instructions into steps
-        if '.' in instructions:
-            steps = [step.strip() for step in instructions.split('.') if step.strip()]
-            for i, step in enumerate(steps, 1):
-                st.markdown(f"**{i}.** {step}.")
-        else:
-            st.markdown(instructions)
+        steps = [s.strip() for s in recipe['instructions'].split('.') if s.strip()]
+        for i, step in enumerate(steps, 1):
+            st.markdown(f"**{i}.** {step}.")
         st.markdown('</div>', unsafe_allow_html=True)
     
     st.markdown('</div>', unsafe_allow_html=True)
@@ -196,158 +191,78 @@ def main():
         st.markdown("## 🔍 Search & Filter")
         st.markdown("---")
         
-        # Search functionality
-        search_term = st.text_input("🔎 Search recipes:", 
-                                   placeholder="Search by name or ingredient...")
-        
-        # Filter by cuisine
+        search_term = st.text_input("🔎 Search recipes:", placeholder="Search by name or ingredient...")
         cuisines = ["All"] + sorted(df['cuisine_type'].unique().tolist())
         selected_cuisine = st.selectbox("🌍 Cuisine Type:", cuisines)
-        
-        # Filter by difficulty
         difficulties = ["All"] + sorted(df['difficulty'].unique().tolist())
         selected_difficulty = st.selectbox("📊 Difficulty Level:", difficulties)
-        
-        # Filter by cooking time
-        max_time = st.slider("⏱️ Max Cooking Time (minutes):", 
-                           min_value=15, 
-                           max_value=120, 
-                           value=120,
-                           step=15)
+        max_time = st.slider("⏱️ Max Cooking Time (minutes):", 15, 120, 120, 15)
         
         st.markdown("---")
-        
-        # Quick stats in sidebar
         st.markdown("## 📈 Quick Stats")
         st.markdown(f'<div class="stats-card">Total Recipes: <b>{len(df)}</b></div>', unsafe_allow_html=True)
-        
-        # Cuisine distribution
         st.markdown("### 🌎 Cuisine Distribution")
         cuisine_counts = df['cuisine_type'].value_counts()
         for cuisine, count in cuisine_counts.head(5).items():
             st.write(f"• {cuisine}: **{count}**")
         
-        # Random recipe suggestion
         st.markdown("---")
         st.markdown("## 🎲 Try This Recipe!")
         if st.button("Shuffle Random Recipe 🎯"):
             st.session_state.random_recipe = df.sample(1).iloc[0]
-        
         if 'random_recipe' in st.session_state:
-            random_recipe = st.session_state.random_recipe
-            st.markdown(f"**{random_recipe['recipe_name']}**")
-            st.write(f"*{random_recipe['cuisine_type']} • {random_recipe['cooking_time']}min • {random_recipe['difficulty']}*")
+            r = st.session_state.random_recipe
+            st.markdown(f"**{r['recipe_name']}**")
+            st.write(f"*{r['cuisine_type']} • {r['cooking_time']}min • {r['difficulty']}*")
     
-    # Main content area
+    # Main content
     col1, col2 = st.columns([4, 1])
-    
     with col1:
-        # Filter data
         filtered_df = df.copy()
-        
         if search_term:
             mask = (filtered_df['recipe_name'].str.contains(search_term, case=False)) | \
                    (filtered_df['ingredients'].str.contains(search_term, case=False)) | \
                    (filtered_df['instructions'].str.contains(search_term, case=False))
             filtered_df = filtered_df[mask]
-        
         if selected_cuisine != "All":
             filtered_df = filtered_df[filtered_df['cuisine_type'] == selected_cuisine]
-        
         if selected_difficulty != "All":
             filtered_df = filtered_df[filtered_df['difficulty'] == selected_difficulty]
-        
         filtered_df = filtered_df[filtered_df['cooking_time'] <= max_time]
-        
-        # Display results
+
         st.subheader(f"📋 Recipe Collection ({len(filtered_df)} recipes found)")
-        
         if len(filtered_df) == 0:
-            st.info("🔍 No recipes match your filters. Try adjusting your search criteria or clear some filters.")
-            
-            # Show suggestion cards
-            st.markdown("### 💡 Recipe Suggestions")
-            col3, col4, col5 = st.columns(3)
-            
-            with col3:
-                st.markdown('<div class="feature-card">Quick & Easy<br>⏱️ < 30min</div>', unsafe_allow_html=True)
-            with col4:
-                st.markdown('<div class="feature-card">Beginner Friendly<br>👶 Easy Level</div>', unsafe_allow_html=True)
-            with col5:
-                st.markdown('<div class="feature-card">Popular Cuisines<br>🌏 Italian/Indian</div>', unsafe_allow_html=True)
+            st.info("🔍 No recipes match your filters. Try adjusting your search criteria.")
         else:
-            # Display recipe cards
-            for idx, recipe in filtered_df.iterrows():
+            for _, recipe in filtered_df.iterrows():
                 display_recipe_card(recipe)
     
     with col2:
         st.markdown("## 🚀 Quick Actions")
-        
         if st.button("📥 Export Recipes"):
-            # Create a downloadable CSV
             csv = filtered_df.to_csv(index=False)
-            st.download_button(
-                label="Download CSV",
-                data=csv,
-                file_name=f"recipes_export_{pd.Timestamp.now().strftime('%Y%m%d')}.csv",
-                mime="text/csv"
-            )
-        
+            st.download_button("Download CSV", csv, file_name="recipes.csv", mime="text/csv")
         if st.button("🔄 Clear Filters"):
             st.rerun()
-        
         st.markdown("---")
         st.markdown("## 📊 Filter Stats")
         st.markdown(f'<div class="stats-card">Filtered: <b>{len(filtered_df)}</b></div>', unsafe_allow_html=True)
-        
         if len(filtered_df) > 0:
             avg_time = filtered_df['cooking_time'].mean()
             st.markdown(f'<div class="stats-card">Avg Time: <b>{avg_time:.0f}min</b></div>', unsafe_allow_html=True)
-            
-            common_difficulty = filtered_df['difficulty'].mode()[0]
-            st.markdown(f'<div class="stats-card">Common Level: <b>{common_difficulty}</b></div>', unsafe_allow_html=True)
-    
+            common_diff = filtered_df['difficulty'].mode()[0]
+            st.markdown(f'<div class="stats-card">Common Level: <b>{common_diff}</b></div>', unsafe_allow_html=True)
+
     # Footer
     st.markdown("---")
     st.markdown("### 🎯 Features")
-    
-    feature_cols = st.columns(4)
-    
-    with feature_cols[0]:
-        st.markdown("""
-        🔍 **Smart Search**  
-        Find recipes by name,  
-        ingredients, or instructions
-        """)
-    
-    with feature_cols[1]:
-        st.markdown("""
-        🌍 **Multi-Cuisine**  
-        Explore recipes from  
-        around the world
-        """)
-    
-    with feature_cols[2]:
-        st.markdown("""
-        ⏱️ **Time Management**  
-        Filter by cooking time  
-        to suit your schedule
-        """)
-    
-    with feature_cols[3]:
-        st.markdown("""
-        📱 **Mobile Friendly**  
-        Access your recipes  
-        anywhere, anytime
-        """)
-    
+    c1, c2, c3, c4 = st.columns(4)
+    with c1: st.markdown("🔍 **Smart Search**  \nFind recipes by name, ingredients, or instructions")
+    with c2: st.markdown("🌍 **Multi-Cuisine**  \nExplore recipes from around the world")
+    with c3: st.markdown("⏱️ **Time Management**  \nFilter by cooking time to suit your schedule")
+    with c4: st.markdown("📱 **Mobile Friendly**  \nAccess your recipes anywhere, anytime")
     st.markdown("---")
-    st.markdown(
-        "<div style='text-align: center; color: #666;'>"
-        "🍳 Recipe Master | Built with Streamlit | Happy Cooking! 👨‍🍳👩‍🍳"
-        "</div>", 
-        unsafe_allow_html=True
-    )
+    st.markdown("<div style='text-align: center; color: #666;'>🍳 Recipe Master | Built with Streamlit | Happy Cooking! 👨‍🍳👩‍🍳</div>", unsafe_allow_html=True)
 
 if __name__ == "__main__":
     main()
